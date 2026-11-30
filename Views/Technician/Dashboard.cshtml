@@ -9,8 +9,23 @@
     <!-- Header & Availability Toggle -->
     <div class="row mb-4 align-items-center">
         <div class="col-md-8">
-            <h2 class="fw-bold">Welcome back, @ViewBag.TechnicianName!</h2>
-            <p class="text-muted">Manage your availability and incoming service requests.</p>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="fw-bold mb-0">Welcome back, @ViewBag.TechnicianName!</h2>
+                    <p class="text-muted mb-0">Manage your availability and incoming service requests.</p>
+                </div>
+                <a asp-controller="Technician" asp-action="EditProfile" class="btn btn-outline-secondary btn-sm">
+                    Edit Profile
+                </a>
+            </div>
+
+
+            @if (ViewBag.IsVerified == false)
+            {
+                <div class="alert alert-warning border-0 shadow-sm mb-4">
+                    <strong>Pending Admin Verification:</strong> Your Student ID is under review. You will be able to toggle your availability and appear in client searches once approved.
+                </div>
+            }
         </div>
         <div class="col-md-4 text-md-end">
 
@@ -39,28 +54,72 @@
                     <tr>
                         <th class="py-3 px-4">Date</th>
                         <th class="py-3">Client Name</th>
-                        <th class="py-3">Client Address</th> <!-- NEW HEADER -->
+                        <th class="py-3">Client Address</th>
                         <th class="py-3">Hardware Issue</th>
                         <th class="py-3">Status</th>
+                        <th class="py-3 px-4 text-end">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Any())
                     {
-                        <tr><td colspan="5" class="text-center text-muted py-4">No incoming requests yet.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-4">No incoming requests yet.</td></tr>
                     }
 
                     @foreach (var req in Model)
                     {
+                        var badgeClass = req.Status switch
+                        {
+                            "Accepted" => "bg-info text-dark",
+                            "In Progress" => "bg-primary",
+                            "Completed" => "bg-success",
+                            "Declined" => "bg-danger",
+                            _ => "bg-warning text-dark"
+                        };
+
                         <tr>
                             <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
                             <td class="fw-medium">@req.ClientName</td>
-
-                            <!-- NEW DATA CELL PULLING FROM THE VIEW BAG -->
                             <td class="text-secondary"><i class="bi bi-geo-alt"></i> @ViewBag.ClientAddresses[req.ClientId]</td>
-
                             <td>@req.IssueDescription</td>
-                            <td><span class="badge bg-warning text-dark">@req.Status</span></td>
+                            <td><span class="badge @badgeClass">@req.Status</span></td>
+                            <td class="px-4 text-end">
+                                @if (req.Status == "Pending" || req.Status == "Consult Request")
+                                {
+                                    <div class="d-inline-flex gap-1">
+                                        <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
+                                            <input type="hidden" name="requestId" value="@req.Id" />
+                                            <input type="hidden" name="newStatus" value="Accepted" />
+                                            <button type="submit" class="btn btn-sm btn-success">Accept</button>
+                                        </form>
+                                        <form asp-controller="Technician" asp-action="UpdateStatus" method="post" onsubmit="return confirm('Decline this service request?');">
+                                            <input type="hidden" name="requestId" value="@req.Id" />
+                                            <input type="hidden" name="newStatus" value="Declined" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (req.Status == "Accepted")
+                                {
+                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
+                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                        <input type="hidden" name="newStatus" value="In Progress" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Start Repair</button>
+                                    </form>
+                                }
+                                else if (req.Status == "In Progress")
+                                {
+                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
+                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                        <input type="hidden" name="newStatus" value="Completed" />
+                                        <button type="submit" class="btn btn-sm btn-success">Mark Completed</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Closed</span>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

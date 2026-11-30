@@ -21,8 +21,7 @@ namespace RigRescue.Controllers
 
         public async Task<IActionResult> Dashboard(string searchLocation)
         {
-            var activeTechsQuery = _context.TechnicianProfiles
-                                           .Where(t => t.IsVerified && t.IsActive);
+            var activeTechsQuery = _context.TechnicianProfiles.Where(t => t.IsVerified && t.IsActive);
 
             if (!string.IsNullOrEmpty(searchLocation))
             {
@@ -34,7 +33,9 @@ namespace RigRescue.Controllers
 
             var userId = _userManager.GetUserId(User);
             var myRequests = await _context.ServiceRequests
+                                           .Include(r => r.TechnicianProfile)
                                            .Where(r => r.ClientId == userId)
+                                           .OrderByDescending(r => r.RequestDate)
                                            .ToListAsync();
 
             ViewBag.MyRequests = myRequests;
@@ -69,9 +70,46 @@ namespace RigRescue.Controllers
             var userId = _userManager.GetUserId(User);
             var requestToDelete = await _context.ServiceRequests.FindAsync(requestId);
 
-            if (requestToDelete != null && requestToDelete.ClientId == userId)
+            if (requestToDelete != null
+                && requestToDelete.ClientId == userId
+                && (requestToDelete.Status == "Pending" || requestToDelete.Status == "Consult Request" || requestToDelete.Status == "Accepted"))
             {
-                _context.ServiceRequests.Remove(requestToDelete); 
+                _context.ServiceRequests.Remove(requestToDelete);
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction("Dashboard");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> EditRequest(int requestId)
+        {
+            var userId = _userManager.GetUserId(User);
+            var request = await _context.ServiceRequests
+                                        .Include(r => r.TechnicianProfile)
+                                        .FirstOrDefaultAsync(r => r.Id == requestId && r.ClientId == userId);
+
+            if (request == null || (request.Status != "Pending" && request.Status != "Consult Request"))
+            {
+                return RedirectToAction("Dashboard");
+            }
+
+            return View(request);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditRequest(int requestId, string issueDescription)
+        {
+            var userId = _userManager.GetUserId(User);
+            var request = await _context.ServiceRequests
+                                        .FirstOrDefaultAsync(r => r.Id == requestId && r.ClientId == userId);
+
+            if (request != null
+                && (request.Status == "Pending" || request.Status == "Consult Request")
+                && !string.IsNullOrWhiteSpace(issueDescription))
+            {
+                request.IssueDescription = issueDescription.Trim();
                 await _context.SaveChangesAsync();
             }
 

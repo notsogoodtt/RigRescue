@@ -47,6 +47,7 @@ namespace RigRescue.Controllers
             ViewBag.ClientAddresses = clientAddresses; 
 
             ViewBag.TechnicianName = myProfile.Name;
+            ViewBag.IsVerified = myProfile.IsVerified;
             ViewBag.IsActive = myProfile.IsActive;
             return View(incomingRequests);
         }
@@ -85,7 +86,7 @@ namespace RigRescue.Controllers
                 Location = currentUser.Location ?? "No location provided",
                 Specialty = specialty,
                 StudentIdPath = uniqueFileName,
-                IsVerified = true,
+                IsVerified = false,
                 IsActive = false
             };
 
@@ -101,11 +102,80 @@ namespace RigRescue.Controllers
             var userId = _userManager.GetUserId(User);
             var profile = await _context.TechnicianProfiles.FirstOrDefaultAsync(t => t.UserId == userId);
 
-            if (profile != null)
+            if (profile != null && profile.IsVerified)
             {
                 profile.IsActive = isActive;
                 await _context.SaveChangesAsync();
             }
+            return RedirectToAction("Dashboard");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateStatus(int requestId, string newStatus)
+        {
+            var allowedStatuses = new[] { "Accepted", "Declined", "In Progress", "Completed" };
+            if (!allowedStatuses.Contains(newStatus))
+            {
+                return RedirectToAction("Dashboard");
+            }
+
+            var userId = _userManager.GetUserId(User);
+            var myProfile = await _context.TechnicianProfiles.FirstOrDefaultAsync(t => t.UserId == userId);
+
+            if (myProfile == null)
+            {
+                return RedirectToAction("SetupProfile");
+            }
+
+            var request = await _context.ServiceRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.TechnicianProfileId == myProfile.Id);
+
+            if (request != null)
+            {
+                request.Status = newStatus;
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction("Dashboard");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> EditProfile()
+        {
+            var userId = _userManager.GetUserId(User);
+            var myProfile = await _context.TechnicianProfiles.FirstOrDefaultAsync(t => t.UserId == userId);
+
+            if (myProfile == null)
+            {
+                return RedirectToAction("SetupProfile");
+            }
+
+            return View(myProfile);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditProfile(string name, string location, string specialty)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var myProfile = await _context.TechnicianProfiles.FirstOrDefaultAsync(t => t.UserId == currentUser.Id);
+            if (myProfile == null)
+            {
+                return RedirectToAction("SetupProfile");
+            }
+
+            myProfile.Name = name;
+            myProfile.Location = location;
+            myProfile.Specialty = specialty;
+
+            currentUser.Location = location;
+            await _userManager.UpdateAsync(currentUser);
+            await _context.SaveChangesAsync();
+
             return RedirectToAction("Dashboard");
         }
     }

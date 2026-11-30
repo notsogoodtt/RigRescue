@@ -1,0 +1,31 @@
+﻿@model RigRescue.Models.ServiceRequest
+
+@{
+    ViewData["Title"] = "Edit Service Request";
+}
+
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h3 class="fw-bold mb-1">Edit Service Request</h3>
+            <p class="text-muted small mb-4">
+                Technician: <strong>@(Model.TechnicianProfile?.Name ?? $"Tech #{Model.TechnicianProfileId}")</strong>
+                (@Model.TechnicianProfile?.Specialty)
+            </p>
+
+            <form asp-action="EditRequest" method="post">
+                <input type="hidden" name="requestId" value="@Model.Id" />
+
+                <div class="mb-4">
+                    <label for="issueDescription" class="form-label fw-medium">Hardware Issue Description</label>
+                    <textarea id="issueDescription" name="issueDescription" class="form-control" rows="4" required>@Model.IssueDescription</textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a asp-action="Dashboard" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

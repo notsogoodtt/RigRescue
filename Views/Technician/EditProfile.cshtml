@@ -1,0 +1,41 @@
+﻿@model RigRescue.Models.TechnicianProfile
+
+@{
+    ViewData["Title"] = "Edit Technician Profile";
+}
+
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h3 class="fw-bold mb-1">Edit Technician Profile</h3>
+            <p class="text-muted small mb-4">Update how clients see you in search results.</p>
+
+            <form asp-action="EditProfile" method="post">
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-medium">Display Name</label>
+                    <input asp-for="Name" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Location" class="form-label fw-medium">City / Location</label>
+                    <input asp-for="Location" class="form-control" required />
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Specialty" class="form-label fw-medium">Primary Specialty</label>
+                    <select asp-for="Specialty" class="form-select" required>
+                        <option value="General Hardware & Upgrades">General Hardware & Upgrades</option>
+                        <option value="OS Optimization & Malware Removal">OS Optimization & Malware Removal</option>
+                        <option value="Deep Cleaning & Thermal Repasting">Deep Cleaning & Thermal Repasting</option>
+                        <option value="Custom PC Building">Custom PC Building</option>
+                    </select>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a asp-action="Dashboard" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
