@@ -1,0 +1,126 @@
+﻿@model IEnumerable<RigRescue.Models.TechnicianProfile>
+
+@{
+    ViewData["Title"] = "Admin Verification Portal";
+    var pendingTechs = Model.Where(t => !t.IsVerified).ToList();
+    var verifiedTechs = Model.Where(t => t.IsVerified).ToList();
+}
+
+<div class="container mt-4">
+    <h2 class="fw-bold mb-1">Admin Verification Portal</h2>
+    <p class="text-muted mb-4">Review uploaded Student IDs before granting technicians access to client matchmaking.</p>
+
+    <div class="card shadow-sm border-0 mb-5">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">Pending Applications</h5>
+            <span class="badge bg-warning text-dark">@pendingTechs.Count Pending</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4 py-3">Technician</th>
+                        <th class="py-3">Location</th>
+                        <th class="py-3">Specialty</th>
+                        <th class="py-3">Student ID</th>
+                        <th class="px-4 py-3 text-end">Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!pendingTechs.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">No pending technician verifications.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var tech in pendingTechs)
+                        {
+                            <tr>
+                                <td class="px-4 fw-medium">@tech.Name</td>
+                                <td>@tech.Location</td>
+                                <td>@tech.Specialty</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(tech.StudentIdPath))
+                                    {
+                                        <a href="~/uploads/@tech.StudentIdPath" target="_blank" class="d-inline-block">
+                                            <img src="~/uploads/@tech.StudentIdPath" alt="Student ID" class="rounded border" style="height: 55px; width: 90px; object-fit: cover;" />
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">No ID uploaded</span>
+                                    }
+                                </td>
+                                <td class="px-4 text-end">
+                                    <div class="d-inline-flex gap-2">
+                                        <form asp-controller="Admin" asp-action="ApproveTechnician" method="post">
+                                            <input type="hidden" name="id" value="@tech.Id" />
+                                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                        </form>
+                                        <form asp-controller="Admin" asp-action="RejectTechnician" method="post" onsubmit="return confirm('Reject and remove this technician profile?');">
+                                            <input type="hidden" name="id" value="@tech.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">Verified Technicians</h5>
+            <span class="badge bg-success">@verifiedTechs.Count Approved</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4 py-3">Technician</th>
+                        <th class="py-3">Location</th>
+                        <th class="py-3">Specialty</th>
+                        <th class="py-3">Availability</th>
+                        <th class="px-4 py-3 text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!verifiedTechs.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">No verified technicians yet.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var tech in verifiedTechs)
+                        {
+                            <tr>
+                                <td class="px-4 fw-medium">@tech.Name</td>
+                                <td>@tech.Location</td>
+                                <td>@tech.Specialty</td>
+                                <td>
+                                    @if (tech.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Offline</span>
+                                    }
+                                </td>
+                                <td class="px-4 text-end">
+                                    <form asp-controller="Admin" asp-action="RejectTechnician" method="post" onsubmit="return confirm('Revoke and delete this technician profile?');">
+                                        <input type="hidden" name="id" value="@tech.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
