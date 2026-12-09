@@ -7,7 +7,7 @@ using RigRescue.Data;
 
 namespace RigRescue.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Technician")]
     public class TechnicianController : Controller
     {
         private readonly AppDbContext _context;
@@ -67,6 +67,13 @@ namespace RigRescue.Controllers
                 return View();
             }
 
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
+            var extension = Path.GetExtension(studentIdFile.FileName).ToLowerInvariant();
+            if (!allowedExtensions.Contains(extension))
+            {
+                ModelState.AddModelError("", "Only .jpg, .jpeg, and .png Student ID images are allowed.");
+                return View();
+            }
             var currentUser = await _userManager.GetUserAsync(User); 
 
             string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads");
@@ -131,6 +138,19 @@ namespace RigRescue.Controllers
 
             if (request != null)
             {
+                bool isValidTransition = request.Status switch
+                {
+                    "Pending" or "Consult Request" => newStatus == "Accepted" || newStatus == "Declined",
+                    "Accepted" => newStatus == "In Progress",
+                    "In Progress" => newStatus == "Completed",
+                    _ => false
+                };
+
+                if (!isValidTransition)
+                {
+                    return RedirectToAction("Dashboard");
+                }
+
                 request.Status = newStatus;
                 await _context.SaveChangesAsync();
             }

@@ -1,8 +1,12 @@
 ﻿@model IEnumerable<RigRescue.Models.ServiceRequest>
 @{
     ViewData["Title"] = "Technician Dashboard";
-    // This grabs the active status we passed from the TechnicianController
     bool isActive = ViewBag.IsActive ?? false;
+    bool isUnverified = ViewBag.IsVerified == false;
+
+    var allGigs = Model ?? Enumerable.Empty<RigRescue.Models.ServiceRequest>();
+    var activeGigs = allGigs.Where(r => r.Status != "Completed" && r.Status != "Declined").ToList();
+    var historyGigs = allGigs.Where(r => r.Status == "Completed" || r.Status == "Declined").ToList();
 }
 
 <div class="container mt-4 mb-5">
@@ -19,8 +23,7 @@
                 </a>
             </div>
 
-
-            @if (ViewBag.IsVerified == false)
+            @if (isUnverified)
             {
                 <div class="alert alert-warning border-0 shadow-sm mb-4">
                     <strong>Pending Admin Verification:</strong> Your Student ID is under review. You will be able to toggle your availability and appear in client searches once approved.
@@ -28,102 +31,164 @@
             }
         </div>
         <div class="col-md-4 text-md-end">
-
-            <!-- THE NEW TOGGLE FORM GOES EXACTLY HERE -->
             <form asp-controller="Technician" asp-action="ToggleStatus" method="post" id="toggleForm" class="d-inline-block">
                 <div class="form-check form-switch fs-4">
                     <input class="form-check-input" type="checkbox" name="isActive" value="true" id="availabilityToggle"
-                           @(isActive ? "checked" : "") onchange="document.getElementById('toggleForm').submit();">
+                           @(isActive ? "checked" : "") @(isUnverified ? "disabled" : "") onchange="document.getElementById('toggleForm').submit();">
 
-                    <label class="form-check-label fs-6 ms-2" id="statusLabel">
+                    <label class="form-check-label fs-6 ms-2" id="statusLabel" for="availabilityToggle">
                         @(isActive ? "Active (Visible)" : "Offline (Hidden)")
                     </label>
                 </div>
             </form>
-            <!-- END OF TOGGLE FORM -->
-
         </div>
     </div>
 
-    <!-- Active Gigs / Workload -->
-    <h4 class="mb-3">Incoming Client Requests</h4>
+    <!-- Incoming Client Requests (Active vs. History Tabs) -->
     <div class="card shadow-sm border-0 mb-5">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th class="py-3 px-4">Date</th>
-                        <th class="py-3">Client Name</th>
-                        <th class="py-3">Client Address</th>
-                        <th class="py-3">Hardware Issue</th>
-                        <th class="py-3">Status</th>
-                        <th class="py-3 px-4 text-end">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (!Model.Any())
-                    {
-                        <tr><td colspan="6" class="text-center text-muted py-4">No incoming requests yet.</td></tr>
-                    }
+        <div class="card-header bg-white pt-3 pb-0 border-bottom-0">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0 fw-bold">Incoming Client Requests</h4>
+            </div>
+            <ul class="nav nav-tabs card-header-tabs" id="techRequestTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-medium" id="tech-active-tab" data-bs-toggle="tab" data-bs-target="#tech-active" type="button" role="tab">
+                        Active Gigs <span class="badge bg-primary ms-1">@activeGigs.Count</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-medium" id="tech-history-tab" data-bs-toggle="tab" data-bs-target="#tech-history" type="button" role="tab">
+                        History <span class="badge bg-secondary ms-1">@historyGigs.Count</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
 
-                    @foreach (var req in Model)
-                    {
-                        var badgeClass = req.Status switch
-                        {
-                            "Accepted" => "bg-info text-dark",
-                            "In Progress" => "bg-primary",
-                            "Completed" => "bg-success",
-                            "Declined" => "bg-danger",
-                            _ => "bg-warning text-dark"
-                        };
+        <div class="card-body p-0 tab-content">
+            <!-- ACTIVE GIGS TAB -->
+            <div class="tab-pane fade show active" id="tech-active" role="tabpanel">
+                @if (!activeGigs.Any())
+                {
+                    <div class="p-4 text-center text-muted">No active gigs right now.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="py-3 px-4">Date</th>
+                                    <th class="py-3">Client Name</th>
+                                    <th class="py-3">Client Address</th>
+                                    <th class="py-3">Hardware Issue</th>
+                                    <th class="py-3">Status</th>
+                                    <th class="py-3 px-4 text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var req in activeGigs)
+                                {
+                                    var badgeClass = req.Status switch
+                                    {
+                                        "Accepted" => "bg-info text-dark",
+                                        "In Progress" => "bg-primary",
+                                        _ => "bg-warning text-dark"
+                                    };
 
-                        <tr>
-                            <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
-                            <td class="fw-medium">@req.ClientName</td>
-                            <td class="text-secondary"><i class="bi bi-geo-alt"></i> @ViewBag.ClientAddresses[req.ClientId]</td>
-                            <td>@req.IssueDescription</td>
-                            <td><span class="badge @badgeClass">@req.Status</span></td>
-                            <td class="px-4 text-end">
-                                @if (req.Status == "Pending" || req.Status == "Consult Request")
-                                {
-                                    <div class="d-inline-flex gap-1">
-                                        <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
-                                            <input type="hidden" name="requestId" value="@req.Id" />
-                                            <input type="hidden" name="newStatus" value="Accepted" />
-                                            <button type="submit" class="btn btn-sm btn-success">Accept</button>
-                                        </form>
-                                        <form asp-controller="Technician" asp-action="UpdateStatus" method="post" onsubmit="return confirm('Decline this service request?');">
-                                            <input type="hidden" name="requestId" value="@req.Id" />
-                                            <input type="hidden" name="newStatus" value="Declined" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
-                                        </form>
-                                    </div>
+                                    <tr>
+                                        <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="fw-medium">@req.ClientName</td>
+                                        <td class="text-secondary"><i class="bi bi-geo-alt"></i> @ViewBag.ClientAddresses[req.ClientId]</td>
+                                        <td>@req.IssueDescription</td>
+                                        <td><span class="badge @badgeClass">@req.Status</span></td>
+                                        <td class="px-4 text-end">
+                                            <div class="d-inline-flex gap-1 align-items-center">
+                                                <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-secondary">
+                                                    Chat
+                                                </a>
+
+                                                @if (req.Status == "Pending" || req.Status == "Consult Request")
+                                                {
+                                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
+                                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                                        <input type="hidden" name="newStatus" value="Accepted" />
+                                                        <button type="submit" class="btn btn-sm btn-success">Accept</button>
+                                                    </form>
+                                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post" onsubmit="return confirm('Decline this service request?');">
+                                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                                        <input type="hidden" name="newStatus" value="Declined" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+                                                    </form>
+                                                }
+                                                else if (req.Status == "Accepted")
+                                                {
+                                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
+                                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                                        <input type="hidden" name="newStatus" value="In Progress" />
+                                                        <button type="submit" class="btn btn-sm btn-primary">Start Repair</button>
+                                                    </form>
+                                                }
+                                                else if (req.Status == "In Progress")
+                                                {
+                                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
+                                                        <input type="hidden" name="requestId" value="@req.Id" />
+                                                        <input type="hidden" name="newStatus" value="Completed" />
+                                                        <button type="submit" class="btn btn-sm btn-success">Mark Completed</button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
                                 }
-                                else if (req.Status == "Accepted")
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <!-- HISTORY TAB -->
+            <div class="tab-pane fade" id="tech-history" role="tabpanel">
+                @if (!historyGigs.Any())
+                {
+                    <div class="p-4 text-center text-muted">No completed or declined gigs yet.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="py-3 px-4">Date</th>
+                                    <th class="py-3">Client Name</th>
+                                    <th class="py-3">Client Address</th>
+                                    <th class="py-3">Hardware Issue</th>
+                                    <th class="py-3">Status</th>
+                                    <th class="py-3 px-4 text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var req in historyGigs)
                                 {
-                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
-                                        <input type="hidden" name="requestId" value="@req.Id" />
-                                        <input type="hidden" name="newStatus" value="In Progress" />
-                                        <button type="submit" class="btn btn-sm btn-primary">Start Repair</button>
-                                    </form>
+                                    var badgeClass = req.Status == "Completed" ? "bg-success" : "bg-danger";
+
+                                    <tr>
+                                        <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="fw-medium">@req.ClientName</td>
+                                        <td class="text-secondary"><i class="bi bi-geo-alt"></i> @ViewBag.ClientAddresses[req.ClientId]</td>
+                                        <td>@req.IssueDescription</td>
+                                        <td><span class="badge @badgeClass">@req.Status</span></td>
+                                        <td class="px-4 text-end">
+                                            <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-secondary">
+                                                Details
+                                            </a>
+                                        </td>
+                                    </tr>
                                 }
-                                else if (req.Status == "In Progress")
-                                {
-                                    <form asp-controller="Technician" asp-action="UpdateStatus" method="post">
-                                        <input type="hidden" name="requestId" value="@req.Id" />
-                                        <input type="hidden" name="newStatus" value="Completed" />
-                                        <button type="submit" class="btn btn-sm btn-success">Mark Completed</button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">Closed</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
         </div>
     </div>
 </div>

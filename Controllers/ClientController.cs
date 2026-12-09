@@ -7,7 +7,7 @@ using RigRescue.Models;
 
 namespace RigRescue.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Client")]
     public class ClientController : Controller
     {
         private readonly AppDbContext _context;
@@ -21,7 +21,7 @@ namespace RigRescue.Controllers
 
         public async Task<IActionResult> Dashboard(string searchLocation)
         {
-            var activeTechsQuery = _context.TechnicianProfiles.Where(t => t.IsVerified && t.IsActive);
+            var activeTechsQuery = _context.TechnicianProfiles.Include(t => t.Reviews).Where(t => t.IsVerified && t.IsActive);
 
             if (!string.IsNullOrEmpty(searchLocation))
             {
@@ -34,9 +34,11 @@ namespace RigRescue.Controllers
             var userId = _userManager.GetUserId(User);
             var myRequests = await _context.ServiceRequests
                                            .Include(r => r.TechnicianProfile)
+                                           .Include(r => r.Review)
                                            .Where(r => r.ClientId == userId)
                                            .OrderByDescending(r => r.RequestDate)
                                            .ToListAsync();
+
 
             ViewBag.MyRequests = myRequests;
 

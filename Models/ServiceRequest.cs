@@ -10,4 +10,6 @@ public class ServiceRequest
     public string IssueDescription { get; set; }
     public string Status { get; set; }
     public DateTime RequestDate { get; set; }
+    public ICollection<TicketMessage> Messages { get; set; } = new List<TicketMessage>();
+    public Review? Review { get; set; }
 }

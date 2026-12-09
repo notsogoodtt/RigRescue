@@ -10,4 +10,5 @@ public class TechnicianProfile
     public string? StudentIdPath { get; set; } 
     public bool IsVerified { get; set; }
     public bool IsActive { get; set; }
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }
