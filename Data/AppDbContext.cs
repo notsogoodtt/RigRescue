@@ -13,5 +13,8 @@ namespace RigRescue.Data
         public DbSet<TechnicianProfile> TechnicianProfiles { get; set; }
         public DbSet<ServiceRequest> ServiceRequests { get; set; }
 
+        public DbSet<TicketMessage> TicketMessages { get; set; }
+        public DbSet<Review> Reviews { get; set; }
+
     }
 }

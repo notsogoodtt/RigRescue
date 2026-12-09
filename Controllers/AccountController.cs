@@ -9,14 +9,17 @@ namespace RigRescue.Controllers
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IWebHostEnvironment _webHostEnvironment;
 
         public AccountController(UserManager<ApplicationUser> userManager,
                                  SignInManager<ApplicationUser> signInManager,
+                                 RoleManager<IdentityRole> roleManager,
                                  IWebHostEnvironment webHostEnvironment)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _roleManager = roleManager;
             _webHostEnvironment = webHostEnvironment;
         }
 
@@ -32,27 +35,31 @@ namespace RigRescue.Controllers
         {
             if (ModelState.IsValid)
             {
-                string? uniqueFileName = null;
-
-                
+                var safeRole = string.Equals(model.Role, "Technician", StringComparison.OrdinalIgnoreCase)
+                    ? "Technician"
+                    : "Client";
 
                 var user = new ApplicationUser
                 {
                     UserName = model.Email,
                     Email = model.Email,
-                    Role = model.Role,
+                    Role = safeRole,
                     Location = model.Location,
-                    IsVerified = false 
+                    IsVerified = false
                 };
 
                 var result = await _userManager.CreateAsync(user, model.Password);
 
                 if (result.Succeeded)
                 {
+                    if (!await _roleManager.RoleExistsAsync(safeRole))
+                    {
+                        await _roleManager.CreateAsync(new IdentityRole(safeRole));
+                    }
+                    await _userManager.AddToRoleAsync(user, safeRole);
+
                     ViewBag.SuccessMessage = "Account successfully registered! You can now log in.";
-
                     ModelState.Clear();
-
                     return View();
                 }
 
@@ -82,11 +89,29 @@ namespace RigRescue.Controllers
                 if (result.Succeeded)
                 {
                     var user = await _userManager.FindByEmailAsync(model.Email);
-                    if (user != null && await _userManager.IsInRoleAsync(user, "Admin"))
-                        return RedirectToAction("Dashboard", "Admin");
+                    if (user != null)
+                    {
+                        if (await _userManager.IsInRoleAsync(user, "Admin"))
+                            return RedirectToAction("Dashboard", "Admin");
 
-                    if (user != null && user.Role == "Technician")
-                        return RedirectToAction("Dashboard", "Technician");
+                        // Auto-sync existing accounts that were created before AddToRoleAsync was added
+                        var expectedRole = string.Equals(user.Role, "Technician", StringComparison.OrdinalIgnoreCase)
+                            ? "Technician"
+                            : "Client";
+
+                        if (!await _userManager.IsInRoleAsync(user, expectedRole))
+                        {
+                            if (!await _roleManager.RoleExistsAsync(expectedRole))
+                            {
+                                await _roleManager.CreateAsync(new IdentityRole(expectedRole));
+                            }
+                            await _userManager.AddToRoleAsync(user, expectedRole);
+                            await _signInManager.RefreshSignInAsync(user);
+                        }
+
+                        if (expectedRole == "Technician")
+                            return RedirectToAction("Dashboard", "Technician");
+                    }
 
                     return RedirectToAction("Dashboard", "Client");
                 }
@@ -101,6 +126,15 @@ namespace RigRescue.Controllers
         {
             await _signInManager.SignOutAsync();
             return RedirectToAction("Index", "Home");
+        }
+
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            if (User.IsInRole("Admin")) return RedirectToAction("Dashboard", "Admin");
+            if (User.IsInRole("Technician")) return RedirectToAction("Dashboard", "Technician");
+            if (User.IsInRole("Client")) return RedirectToAction("Dashboard", "Client");
+            return RedirectToAction("Login");
         }
     }
 }
