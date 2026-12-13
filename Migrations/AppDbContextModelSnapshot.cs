@@ -223,6 +223,46 @@ namespace RigRescue.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("RigRescue.Models.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ServiceRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TechnicianProfileId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("TechnicianProfileId");
+
+                    b.ToTable("Reviews");
+                });
+
             modelBuilder.Entity("RigRescue.Models.ServiceRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -252,6 +292,8 @@ namespace RigRescue.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TechnicianProfileId");
 
                     b.ToTable("ServiceRequests");
                 });
@@ -290,6 +332,41 @@ namespace RigRescue.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("TechnicianProfiles");
+                });
+
+            modelBuilder.Entity("RigRescue.Models.TicketMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MessageText")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SenderName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SenderRole")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ServiceRequestId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceRequestId");
+
+                    b.ToTable("TicketMessages");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -341,6 +418,59 @@ namespace RigRescue.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("RigRescue.Models.Review", b =>
+                {
+                    b.HasOne("RigRescue.Models.ServiceRequest", "ServiceRequest")
+                        .WithOne("Review")
+                        .HasForeignKey("RigRescue.Models.Review", "ServiceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RigRescue.Models.TechnicianProfile", "TechnicianProfile")
+                        .WithMany("Reviews")
+                        .HasForeignKey("TechnicianProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ServiceRequest");
+
+                    b.Navigation("TechnicianProfile");
+                });
+
+            modelBuilder.Entity("RigRescue.Models.ServiceRequest", b =>
+                {
+                    b.HasOne("RigRescue.Models.TechnicianProfile", "TechnicianProfile")
+                        .WithMany()
+                        .HasForeignKey("TechnicianProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TechnicianProfile");
+                });
+
+            modelBuilder.Entity("RigRescue.Models.TicketMessage", b =>
+                {
+                    b.HasOne("RigRescue.Models.ServiceRequest", "ServiceRequest")
+                        .WithMany("Messages")
+                        .HasForeignKey("ServiceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ServiceRequest");
+                });
+
+            modelBuilder.Entity("RigRescue.Models.ServiceRequest", b =>
+                {
+                    b.Navigation("Messages");
+
+                    b.Navigation("Review");
+                });
+
+            modelBuilder.Entity("RigRescue.Models.TechnicianProfile", b =>
+                {
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }
