@@ -1,117 +1,241 @@
 ﻿@model IEnumerable<RigRescue.Models.TechnicianProfile>
 @{
     ViewData["Title"] = "Client Dashboard";
+    var specialties = ViewBag.Specialties as List<string> ?? new List<string>();
+    var searchLocation = ViewBag.SearchLocation as string ?? "";
+    var selectedSpecialty = ViewBag.SelectedSpecialty as string ?? "";
+    var selectedSort = ViewBag.SortBy as string ?? "";
+    var clientLocation = ViewBag.ClientLocation as string ?? "";
+    var hasActiveFilters = !string.IsNullOrWhiteSpace(searchLocation)
+                           || !string.IsNullOrWhiteSpace(selectedSpecialty)
+                           || !string.IsNullOrWhiteSpace(selectedSort);
+
+    var allRequests = ViewBag.MyRequests as List<RigRescue.Models.ServiceRequest> ?? new List<RigRescue.Models.ServiceRequest>();
+    var activeRequests = allRequests.Where(r => r.Status != "Completed" && r.Status != "Declined").ToList();
+    var historyRequests = allRequests.Where(r => r.Status == "Completed" || r.Status == "Declined").ToList();
+
+    string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "T";
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2
+            ? $"{char.ToUpper(parts[0][0])}{char.ToUpper(parts[1][0])}"
+            : $"{char.ToUpper(parts[0][0])}";
+    }
 }
 
-<div class="container mt-4 mb-5">
-    <div class="row mb-4">
-        <div class="col-12">
-            <h2 class="fw-bold">Welcome back, @User.Identity?.Name!</h2>
-            <p class="text-muted">Find local IT student technicians or check your active hardware repair requests.</p>
+<div class="container py-4 mb-5">
+    @if (TempData["ProfileMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["ProfileMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
-    </div>
-
-    <!-- Matchmaking UI (Technician Discovery) -->
-    <div class="card shadow-sm mb-5 border-0 bg-white">
-        <div class="card-body p-4">
-            <h4 class="mb-3">Find a Technician</h4>
-
-            <form asp-action="Dashboard" method="get" class="row g-3 align-items-center mb-4">
-                <div class="col-md-9">
-                    <input type="text" name="searchLocation" class="form-control form-control-lg bg-light border-0" placeholder="Enter your City or Barangay (e.g., Liloan, Cebu City)...">
-                </div>
-                <div class="col-md-3">
-                    <button type="submit" class="btn btn-primary btn-lg w-100">Search</button>
-                </div>
-            </form>
-
-            <h6 class="mb-3 text-muted text-uppercase fw-bold" style="letter-spacing: 0.5px;">Local Technicians near you</h6>
-            <div class="row">
-                @if (!Model.Any())
-                {
-                    <div class="col-12"><p class="text-muted">No active technicians found in this area.</p></div>
-                }
-
-                @foreach (var tech in Model)
-                {
-                    <div class="col-md-4 mb-3">
-                        <div class="card h-100 border-primary shadow-sm">
-                            <div class="card-body text-center">
-                                <span class="badge bg-success mb-3">Verified Student ID</span>
-                                <h5 class="card-title fw-bold">@tech.Name</h5>
-                                <p class="text-muted small mb-2"><i class="bi bi-geo-alt-fill"></i> @tech.Location</p>
-                                <p class="card-text small">Specialty: @tech.Specialty</p>
-                                <div class="mb-2 small">
-                                    @if (tech.Reviews != null && tech.Reviews.Any())
-                                    {
-                                        var avg = tech.Reviews.Average(r => r.Rating);
-                                        <span class="text-warning fw-bold">★ @avg.ToString("0.0")</span>
-                                        <span class="text-muted">(@tech.Reviews.Count @(tech.Reviews.Count == 1 ? "review" : "reviews"))</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">No reviews yet</span>
-                                    }
-                                </div>
-                            </div>
-                            <div class="card-footer bg-transparent border-0 pb-3">
-                                <form asp-controller="Client" asp-action="RequestConsult" method="post">
-                                    <input type="hidden" name="technicianId" value="@tech.Id" />
-
-                                    <div class="mb-2">
-                                        <input type="text" name="issueDescription" class="form-control form-control-sm bg-light" placeholder="Describe your PC issue..." required>
-                                    </div>
-                                    <button type="submit" class="btn btn-primary w-100">Send Consult Request</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
-    </div>
-
-    @{
-        var allRequests = ViewBag.MyRequests as List<RigRescue.Models.ServiceRequest> ?? new List<RigRescue.Models.ServiceRequest>();
-        var activeRequests = allRequests.Where(r => r.Status != "Completed" && r.Status != "Declined").ToList();
-        var historyRequests = allRequests.Where(r => r.Status == "Completed" || r.Status == "Declined").ToList();
     }
 
-    <div class="card shadow-sm border-0 mt-4">
-        <div class="card-header bg-white pt-3 pb-0 border-bottom-0">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="mb-0 fw-bold">My Service Requests</h5>
+    <!-- Dark Navy Header Banner -->
+    <div class="rr-page-banner mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <div class="small text-info fw-semibold text-uppercase mb-1" style="letter-spacing: 0.06em;">Client Workspace</div>
+                <h2 class="fw-bold mb-1">Find Local PC Support</h2>
+                <div class="text-white-50 small d-flex flex-wrap align-items-center gap-3">
+                    <span><i class="bi bi-person-circle me-1"></i>@User.Identity?.Name</span>
+                    <span>
+                        <i class="bi bi-geo-alt-fill text-info me-1"></i>
+                        @(string.IsNullOrWhiteSpace(clientLocation) ? "Location not set" : clientLocation)
+                    </span>
+                </div>
             </div>
-            <ul class="nav nav-tabs card-header-tabs" id="clientRequestTabs" role="tablist">
+            <div class="d-flex flex-wrap gap-2">
+                @if (!string.IsNullOrWhiteSpace(clientLocation))
+                {
+                    <a asp-action="Dashboard" asp-route-searchLocation="@clientLocation" class="btn btn-primary btn-sm px-3">
+                        <i class="bi bi-crosshair me-1"></i>Search Near Me
+                    </a>
+                }
+                <a asp-controller="Client" asp-action="EditProfile" class="btn btn-outline-light btn-sm px-3">
+                    <i class="bi bi-pencil-square me-1"></i>Edit Profile
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Matchmaking & Filters -->
+    <div class="rr-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold mb-0"><i class="bi bi-search text-primary me-2"></i>Available Student Technicians</h5>
+                <div class="text-muted small">All listed technicians have Admin-verified Student IDs.</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill">
+                    @Model.Count() @(Model.Count() == 1 ? "Technician" : "Technicians") Found
+                </span>
+                @if (hasActiveFilters)
+                {
+                    <a asp-action="Dashboard" class="btn btn-link btn-sm text-decoration-none">Clear Filters</a>
+                }
+            </div>
+        </div>
+
+        <form asp-action="Dashboard" method="get" class="row g-2 align-items-center p-3 bg-light rounded-3 border mb-4">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-geo-alt"></i></span>
+                    <input type="text" name="searchLocation" value="@searchLocation" class="form-control border-start-0" placeholder="City or Barangay (e.g., Liloan)...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="specialty" class="form-select">
+                    <option value="">All Specialties</option>
+                    @foreach (var spec in specialties)
+                    {
+                        <option value="@spec" selected="@(selectedSpecialty.Equals(spec, StringComparison.OrdinalIgnoreCase))">@spec</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="sortBy" class="form-select">
+                    <option value="" selected="@(string.IsNullOrEmpty(selectedSort))">Sort: Name (A–Z)</option>
+                    <option value="highest_rated" selected="@(selectedSort == "highest_rated")">Sort: Highest Rated</option>
+                    <option value="most_reviewed" selected="@(selectedSort == "most_reviewed")">Sort: Most Reviewed</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Filter</button>
+            </div>
+        </form>
+
+        <div class="row g-4">
+            @if (!Model.Any())
+            {
+                <div class="col-12">
+                    <div class="text-center py-5 bg-light rounded-3 border border-dashed">
+                        <i class="bi bi-pc-display-horizontal fs-2 text-muted d-block mb-2"></i>
+                        <p class="text-muted mb-2">No active technicians matched your current filters.</p>
+                        @if (hasActiveFilters)
+                        {
+                            <a asp-action="Dashboard" class="btn btn-outline-primary btn-sm">Reset Filters</a>
+                        }
+                    </div>
+                </div>
+            }
+
+            @foreach (var tech in Model)
+            {
+                var reviewCount = tech.Reviews?.Count ?? 0;
+                <div class="col-md-6 col-lg-4">
+                    <div class="rr-tech-card h-100 d-flex flex-column p-4">
+                        <div class="d-flex align-items-start gap-3 mb-3">
+                            <div class="rr-avatar">@GetInitials(tech.Name)</div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex align-items-center gap-1 flex-wrap">
+                                    <h6 class="fw-bold mb-0 text-truncate">@tech.Name</h6>
+                                    <i class="bi bi-patch-check-fill text-success" title="Verified Student ID"></i>
+                                </div>
+                                <div class="text-muted small mt-1">
+                                    <i class="bi bi-geo-alt-fill text-primary me-1"></i>@tech.Location
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <span class="badge bg-light text-dark border fw-medium px-2 py-1">
+                                <i class="bi bi-tools me-1 text-primary"></i>@tech.Specialty
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center small py-2 px-3 bg-light rounded-3 mb-3">
+                            @if (tech.Reviews != null && tech.Reviews.Any())
+                            {
+                                var avg = tech.Reviews.Average(r => r.Rating);
+                                <div>
+                                    <span class="text-warning fw-bold">★ @avg.ToString("0.0")</span>
+                                    <span class="text-muted ms-1">(@reviewCount @(reviewCount == 1 ? "review" : "reviews"))</span>
+                                </div>
+                                <button type="button"
+                                        class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#reviewsModal-@tech.Id">
+                                    Read Reviews
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="text-muted"><i class="bi bi-star me-1"></i>No reviews yet</span>
+                                <span class="badge bg-success bg-opacity-10 text-success">Verified</span>
+                            }
+                        </div>
+
+                        <form asp-controller="Client" asp-action="RequestConsult" method="post" enctype="multipart/form-data" class="mt-auto pt-2 border-top">
+                            <input type="hidden" name="technicianId" value="@tech.Id" />
+
+                            <div class="mb-2">
+                                <input type="text" name="issueDescription" class="form-control form-control-sm" placeholder="Describe your PC issue..." required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small text-muted mb-1"><i class="bi bi-paperclip me-1"></i>Photo or DxDiag.txt (optional)</label>
+                                <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.txt" class="form-control form-control-sm" />
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold py-2">
+                                <i class="bi bi-send me-1"></i>Send Consult Request
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- My Service Requests -->
+    <div class="rr-card overflow-hidden">
+        <div class="px-4 pt-4 pb-0 bg-white">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-ticket-detailed text-primary me-2"></i>My Service Requests</h5>
+                <span class="text-muted small">@allRequests.Count total ticket(s)</span>
+            </div>
+            <ul class="nav rr-tabs" id="clientRequestTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active fw-medium" id="client-active-tab" data-bs-toggle="tab" data-bs-target="#client-active" type="button" role="tab">
-                        Active <span class="badge bg-primary ms-1">@activeRequests.Count</span>
+                    <button class="nav-link active" id="client-active-tab" data-bs-toggle="tab" data-bs-target="#client-active" type="button" role="tab">
+                        Active <span class="badge rounded-pill bg-primary ms-1">@activeRequests.Count</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link fw-medium" id="client-history-tab" data-bs-toggle="tab" data-bs-target="#client-history" type="button" role="tab">
-                        History <span class="badge bg-secondary ms-1">@historyRequests.Count</span>
+                    <button class="nav-link" id="client-history-tab" data-bs-toggle="tab" data-bs-target="#client-history" type="button" role="tab">
+                        History <span class="badge rounded-pill bg-secondary ms-1">@historyRequests.Count</span>
                     </button>
                 </li>
             </ul>
         </div>
 
-        <div class="card-body p-0 tab-content">
+        <div class="tab-content bg-white">
             <!-- ACTIVE TAB -->
             <div class="tab-pane fade show active" id="client-active" role="tabpanel">
                 @if (!activeRequests.Any())
                 {
-                    <div class="p-4 text-center text-muted">No active service requests right now.</div>
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                        No active service requests right now.
+                    </div>
                 }
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                        <table class="table rr-table table-hover align-middle mb-0">
+                            <thead>
                                 <tr>
                                     <th class="px-4">Date</th>
                                     <th>Technician</th>
                                     <th>Issue</th>
+                                    <th>Quote</th>
                                     <th>Status</th>
                                     <th class="px-4 text-end">Action</th>
                                 </tr>
@@ -126,20 +250,38 @@
                                         _ => "bg-warning text-dark"
                                     };
                                     <tr>
-                                        <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="px-4 text-muted small text-nowrap">@req.RequestDate.ToString("MMM dd, yyyy")</td>
                                         <td>
-                                            <div class="fw-medium">@(req.TechnicianProfile?.Name ?? $"Tech #{req.TechnicianProfileId}")</div>
+                                            <div class="fw-semibold">@(req.TechnicianProfile?.Name ?? $"Tech #{req.TechnicianProfileId}")</div>
                                             <div class="text-muted small">@req.TechnicianProfile?.Specialty</div>
                                         </td>
-                                        <td>@req.IssueDescription</td>
-                                        <td><span class="badge @badgeClass">@req.Status</span></td>
-                                        <td class="px-4 text-end">
+                                        <td>
+                                            <span>@req.IssueDescription</span>
+                                            @if (!string.IsNullOrEmpty(req.AttachmentPath))
+                                            {
+                                                <span class="badge bg-light text-dark border ms-1"><i class="bi bi-paperclip"></i> File</span>
+                                            }
+                                        </td>
+                                        <td class="text-nowrap">
+                                            @if (req.EstimatedPrice.HasValue)
+                                            {
+                                                <span class="fw-bold text-success">₱@req.EstimatedPrice.Value.ToString("N2")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">Pending</span>
+                                            }
+                                        </td>
+                                        <td><span class="badge rounded-pill @badgeClass px-3">@req.Status</span></td>
+                                        <td class="px-4 text-end text-nowrap">
                                             <div class="d-inline-flex gap-1">
-                                                <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-secondary">Chat</a>
+                                                <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-chat-dots me-1"></i>Chat
+                                                </a>
 
                                                 @if (req.Status == "Pending" || req.Status == "Consult Request")
                                                 {
-                                                    <a asp-controller="Client" asp-action="EditRequest" asp-route-requestId="@req.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                                    <a asp-controller="Client" asp-action="EditRequest" asp-route-requestId="@req.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
                                                     <form asp-controller="Client" asp-action="CancelRequest" method="post" onsubmit="return confirm('Are you sure you want to cancel this request?');">
                                                         <input type="hidden" name="requestId" value="@req.Id" />
                                                         <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
@@ -166,17 +308,21 @@
             <div class="tab-pane fade" id="client-history" role="tabpanel">
                 @if (!historyRequests.Any())
                 {
-                    <div class="p-4 text-center text-muted">No completed or declined requests yet.</div>
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-clock-history fs-3 d-block mb-2"></i>
+                        No completed or declined requests yet.
+                    </div>
                 }
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                        <table class="table rr-table table-hover align-middle mb-0">
+                            <thead>
                                 <tr>
                                     <th class="px-4">Date</th>
                                     <th>Technician</th>
                                     <th>Issue</th>
+                                    <th>Agreed Fee</th>
                                     <th>Status</th>
                                     <th class="px-4 text-end">Action</th>
                                 </tr>
@@ -186,22 +332,34 @@
                                 {
                                     var badgeClass = req.Status == "Completed" ? "bg-success" : "bg-danger";
                                     <tr>
-                                        <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="px-4 text-muted small text-nowrap">@req.RequestDate.ToString("MMM dd, yyyy")</td>
                                         <td>
-                                            <div class="fw-medium">@(req.TechnicianProfile?.Name ?? $"Tech #{req.TechnicianProfileId}")</div>
+                                            <div class="fw-semibold">@(req.TechnicianProfile?.Name ?? $"Tech #{req.TechnicianProfileId}")</div>
                                             <div class="text-muted small">@req.TechnicianProfile?.Specialty</div>
                                         </td>
                                         <td>@req.IssueDescription</td>
-                                        <td><span class="badge @badgeClass">@req.Status</span></td>
-                                        <td class="px-4 text-end">
+                                        <td class="text-nowrap">
+                                            @if (req.EstimatedPrice.HasValue)
+                                            {
+                                                <span class="fw-semibold">₱@req.EstimatedPrice.Value.ToString("N2")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">—</span>
+                                            }
+                                        </td>
+                                        <td><span class="badge rounded-pill @badgeClass px-3">@req.Status</span></td>
+                                        <td class="px-4 text-end text-nowrap">
                                             <div class="d-inline-flex gap-1 align-items-center">
                                                 @if (req.Status == "Completed" && req.Review == null)
                                                 {
-                                                    <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-success">Leave Review</a>
+                                                    <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-success">
+                                                        <i class="bi bi-star me-1"></i>Leave Review
+                                                    </a>
                                                 }
                                                 else if (req.Review != null)
                                                 {
-                                                    <span class="badge bg-light text-dark border me-1">★ @req.Review.Rating / 5</span>
+                                                    <span class="badge bg-warning bg-opacity-25 text-dark border me-1">★ @req.Review.Rating / 5</span>
                                                     <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-secondary">Details</a>
                                                 }
                                                 else
@@ -220,3 +378,49 @@
         </div>
     </div>
 </div>
+
+<!-- Readable Technician Reviews Modals -->
+@foreach (var tech in Model.Where(t => t.Reviews != null && t.Reviews.Any()))
+{
+    var orderedReviews = tech.Reviews!.OrderByDescending(r => r.CreatedAt).ToList();
+    var avgRating = orderedReviews.Average(r => r.Rating);
+
+    <div class="modal fade" id="reviewsModal-@tech.Id" tabindex="-1" aria-labelledby="reviewsModalLabel-@tech.Id" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="reviewsModalLabel-@tech.Id">Reviews for @tech.Name</h5>
+                        <div class="small text-muted mt-1">
+                            <span class="text-warning fw-bold">★ @avgRating.ToString("0.0")</span>
+                            based on @orderedReviews.Count @(orderedReviews.Count == 1 ? "review" : "reviews") · @tech.Specialty
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @foreach (var review in orderedReviews)
+                    {
+                        <div class="p-3 bg-light rounded-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="small">@review.ClientName</strong>
+                                <span class="text-muted small">@review.CreatedAt.ToString("MMM dd, yyyy")</span>
+                            </div>
+                            <div class="text-warning small mb-2">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    @(i <= review.Rating ? "★" : "☆")
+                                }
+                                <span class="text-dark fw-semibold ms-1">@review.Rating / 5</span>
+                            </div>
+                            <p class="mb-0 small text-secondary">@review.Comment</p>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

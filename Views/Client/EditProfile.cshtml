@@ -1,0 +1,54 @@
+﻿@model RigRescue.Models.ApplicationUser
+@{
+    ViewData["Title"] = "Edit Client Profile";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0 fw-bold">Edit Client Profile</h4>
+                    <p class="text-muted small mb-0">Keep your address and contact details up to date for on-site repairs.</p>
+                </div>
+                <div class="card-body p-4">
+                    <div class="p-3 mb-4 bg-light rounded border">
+                        <div class="text-muted small">Signed in as</div>
+                        <div class="fw-semibold text-dark">@Model.Email</div>
+                    </div>
+
+                    <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+                    <form asp-controller="Client" asp-action="EditProfile" method="post">
+                        <div class="mb-3">
+                            <label for="location" class="form-label fw-medium">Location / Address</label>
+                            <input type="text"
+                                   id="location"
+                                   name="location"
+                                   value="@Model.Location"
+                                   class="form-control"
+                                   placeholder="e.g., Jubay, Liloan, Cebu"
+                                   required />
+                            <div class="form-text">Used for one-click "Search Near Me" matchmaking.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="phoneNumber" class="form-label fw-medium">Contact Number</label>
+                            <input type="text"
+                                   id="phoneNumber"
+                                   name="phoneNumber"
+                                   value="@Model.PhoneNumber"
+                                   class="form-control"
+                                   placeholder="e.g., 0917-123-4567" />
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-controller="Client" asp-action="Dashboard" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

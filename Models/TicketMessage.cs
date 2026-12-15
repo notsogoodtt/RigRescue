@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace RigRescue.Models
+﻿namespace RigRescue.Models
 {
     public class TicketMessage
     {
@@ -11,10 +9,12 @@ namespace RigRescue.Models
 
         public string SenderId { get; set; } = string.Empty;
         public string SenderName { get; set; } = string.Empty;
-        public string SenderRole { get; set; } = string.Empty; // "Client" or "Technician"
+        public string SenderRole { get; set; } = string.Empty; 
 
-        [Required]
         public string MessageText { get; set; } = string.Empty;
+
+        public string? AttachmentPath { get; set; }
+        public string? AttachmentName { get; set; }
 
         public DateTime SentAt { get; set; } = DateTime.Now;
     }
