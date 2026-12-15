@@ -1,22 +1,247 @@
-html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+:root {
+    --rr-navy: #011630;
+    --rr-navy-light: #0a2547;
+    --rr-accent: #2563eb;
+    --rr-cyan: #0ea5e9;
+    --rr-bg: #f4f7fb;
+    --rr-surface: #ffffff;
+    --rr-border: #e2e8f0;
+    --rr-text: #0f172a;
+    --rr-muted: #64748b;
 }
 
 html {
-  position: relative;
-  min-height: 100%;
+    font-size: 15px;
+    scroll-behavior: smooth;
 }
 
 body {
-  margin-bottom: 60px;
+    background-color: var(--rr-bg);
+    color: var(--rr-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
+
+main {
+    flex: 1 0 auto;
+}
+
+/* Navbar */
+.rr-navbar {
+    background-color: var(--rr-navy);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0.65rem 0;
+}
+
+.rr-nav-logo {
+    height: 40px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.rr-navbar .nav-link {
+    color: rgba(255, 255, 255, 0.82);
+    font-weight: 500;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+    .rr-navbar .nav-link:hover,
+    .rr-navbar .nav-link.active {
+        color: #ffffff;
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+.rr-role-pill {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(14, 165, 233, 0.18);
+    color: #7dd3fc;
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    font-weight: 600;
+}
+
+/* Landing Hero */
+.rr-hero {
+    background: radial-gradient(circle at 80% 20%, rgba(14, 165, 233, 0.22), transparent 45%), linear-gradient(135deg, var(--rr-navy) 0%, #071f3f 65%, #0c2d57 100%);
+    color: #ffffff;
+    padding: 4.5rem 0 4rem;
+}
+
+.rr-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: rgba(14, 165, 233, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    color: #bae6fd;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+}
+
+.rr-hero-preview {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 1rem;
+    backdrop-filter: blur(8px);
+}
+
+.rr-step-num {
+    width: 40px;
+    height: 40px;
+    border-radius: 0.75rem;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--rr-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+/* Dashboard Page Header Banner */
+.rr-page-banner {
+    background: linear-gradient(135deg, var(--rr-navy) 0%, var(--rr-navy-light) 100%);
+    color: #ffffff;
+    border-radius: 1rem;
+    padding: 1.75rem 2rem;
+    box-shadow: 0 10px 25px rgba(1, 22, 48, 0.12);
+}
+
+/* Cards & Surfaces */
+.rr-card {
+    background: var(--rr-surface);
+    border: 1px solid var(--rr-border);
+    border-radius: 1rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.rr-stat-card {
+    background: var(--rr-surface);
+    border: 1px solid var(--rr-border);
+    border-radius: 0.9rem;
+    padding: 1.25rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+    .rr-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+    }
+
+.rr-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+/* Technician Discovery Card */
+.rr-tech-card {
+    background: var(--rr-surface);
+    border: 1px solid var(--rr-border);
+    border-radius: 1rem;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+    .rr-tech-card:hover {
+        transform: translateY(-3px);
+        border-color: #93c5fd;
+        box-shadow: 0 12px 28px rgba(1, 22, 48, 0.09);
+    }
+
+.rr-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 0.85rem;
+    background: linear-gradient(135deg, var(--rr-navy), var(--rr-accent));
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Modern Pill Tabs */
+.rr-tabs {
+    border-bottom: 1px solid var(--rr-border);
+    gap: 0.5rem;
+}
+
+    .rr-tabs .nav-link {
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: var(--rr-muted);
+        font-weight: 600;
+        padding: 0.75rem 1.1rem;
+        border-radius: 0;
+        background: transparent;
+    }
+
+        .rr-tabs .nav-link:hover {
+            color: var(--rr-navy);
+        }
+
+        .rr-tabs .nav-link.active {
+            color: var(--rr-accent);
+            border-bottom-color: var(--rr-accent);
+            background: transparent;
+        }
+
+/* Tables */
+.rr-table thead th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--rr-muted);
+    font-weight: 700;
+    background-color: #f8fafc;
+    border-bottom: 1px solid var(--rr-border);
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+}
+
+.rr-table tbody td {
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+    border-color: #f1f5f9;
+}
+
+/* Status Switch Pill */
+.rr-status-pill {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0.85rem;
+    padding: 0.65rem 1rem;
+}
+
+/* Footer */
+.rr-footer {
+    background-color: var(--rr-navy);
+    color: rgba(255, 255, 255, 0.7);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.btn-primary {
+    background-color: var(--rr-accent);
+    border-color: var(--rr-accent);
+}
+
+    .btn-primary:hover {
+        background-color: #1d4ed8;
+        border-color: #1d4ed8;
+    }
