@@ -44,7 +44,8 @@ namespace RigRescue.Controllers
                     UserName = model.Email,
                     Email = model.Email,
                     Role = safeRole,
-                    Location = model.Location,
+                    Location = model.Location.Trim(),
+                    PhoneNumber = model.PhoneNumber.Trim(),
                     IsVerified = false
                 };
 

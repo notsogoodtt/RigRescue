@@ -1,8 +1,221 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "On-Demand PC Repair & Diagnostics";
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var dashboardController = User.IsInRole("Admin") ? "Admin"
+                            : User.IsInRole("Technician") ? "Technician"
+                            : "Client";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- Hero Section -->
+<section class="rr-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="rr-hero-badge mb-3">
+                    <i class="bi bi-shield-check"></i>
+                    Admin-Verified Local IT Student Technicians
+                </div>
+                <h1 class="display-5 fw-bold mb-3" style="letter-spacing: -0.02em; line-height: 1.15;">
+                    Fast, Local PC Repair—Diagnosed Before the House Call.
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Connect with verified IT students near you for hardware troubleshooting, upgrades, thermal repasting, and custom builds. Share specs or DxDiag logs and agree on a fair fee right inside your ticket.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    @if (isSignedIn)
+                    {
+                        <a asp-controller="@dashboardController" asp-action="Dashboard" class="btn btn-primary btn-lg px-4 fw-semibold">
+                            Go to My Dashboard <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg px-4 fw-semibold">
+                            Book a Technician <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg px-4">
+                            Sign In
+                        </a>
+                    }
+                </div>
+
+                <div class="row g-3 mt-4 pt-2 text-white-50 small">
+                    <div class="col-auto d-flex align-items-center gap-2">
+                        <i class="bi bi-patch-check-fill text-info"></i> Student ID Verified
+                    </div>
+                    <div class="col-auto d-flex align-items-center gap-2">
+                        <i class="bi bi-chat-dots-fill text-info"></i> Pre-Service Consultation
+                    </div>
+                    <div class="col-auto d-flex align-items-center gap-2">
+                        <i class="bi bi-cash-coin text-info"></i> Transparent Off-Platform Quotes
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Ticket Preview -->
+            <div class="col-lg-6">
+                <div class="rr-hero-preview p-4 shadow-lg">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom border-white border-opacity-10">
+                        <div>
+                            <div class="small text-white-50">Live Consultation Preview</div>
+                            <div class="fw-bold fs-5 text-white">Ticket #104 · No Display on Boot</div>
+                        </div>
+                        <span class="badge bg-info text-dark px-3 py-2">Accepted</span>
+                    </div>
+
+                    <div class="bg-white bg-opacity-10 rounded-3 p-3 mb-3 small">
+                        <div class="d-flex justify-content-between text-white-50 mb-1">
+                            <span><i class="bi bi-person-fill me-1"></i>Client · Liloan, Cebu</span>
+                            <span><i class="bi bi-paperclip me-1"></i>DxDiag.txt attached</span>
+                        </div>
+                        <div class="text-white">
+                            “Fans spin up on my Ryzen 5 desktop after installing new RAM, but monitor says No Signal.”
+                        </div>
+                    </div>
+
+                    <div class="bg-primary bg-opacity-25 border border-info border-opacity-25 rounded-3 p-3 mb-3 small">
+                        <div class="text-info fw-semibold mb-1">
+                            <i class="bi bi-shield-fill-check me-1"></i>Verified IT Student Tech
+                        </div>
+                        <div class="text-white">
+                            “Checked your board specs—looks like a RAM reseat / CMOS clear needed. I can drop by at 3 PM.”
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2">
+                        <div>
+                            <div class="small text-white-50">Agreed Service Fee</div>
+                            <div class="fs-5 fw-bold text-info">₱450.00 <span class="small fw-normal text-white-50">(Cash / GCash)</span></div>
+                        </div>
+                        <div class="text-end small">
+                            <div class="text-warning fw-bold">★★★★★ 5.0</div>
+                            <div class="text-white-50">Verified Reviews</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5">
+    <div class="container py-2">
+        <div class="text-center mb-5">
+            <span class="text-primary fw-bold small text-uppercase" style="letter-spacing: 0.08em;">Simple Workflow</span>
+            <h2 class="fw-bold mt-1">From Broken Rig to Running Smoothly</h2>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="rr-card p-4 h-100">
+                    <div class="rr-step-num mb-3">1</div>
+                    <h5 class="fw-bold">Filter Local Verified Techs</h5>
+                    <p class="text-muted small mb-0">
+                        Search active IT student technicians by City or Barangay, filter by repair specialty, and read past client ratings before reaching out.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="rr-card p-4 h-100">
+                    <div class="rr-step-num mb-3">2</div>
+                    <h5 class="fw-bold">Consult &amp; Agree on a Fee</h5>
+                    <p class="text-muted small mb-0">
+                        Attach PC photos or a <code>DxDiag.txt</code> log, verify part compatibility in ticket chat, and lock in a clear PHP service quote upfront.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="rr-card p-4 h-100">
+                    <div class="rr-step-num mb-3">3</div>
+                    <h5 class="fw-bold">On-Site Repair &amp; Review</h5>
+                    <p class="text-muted small mb-0">
+                        Track status from Accepted to Completed, settle directly via cash or GCash after the fix, and leave a rating to help fellow PC owners.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Core Specialties -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container py-2">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+            <div>
+                <span class="text-primary fw-bold small text-uppercase" style="letter-spacing: 0.08em;">Hardware &amp; Software</span>
+                <h2 class="fw-bold mt-1 mb-0">What Technicians Handle</h2>
+            </div>
+            @if (!isSignedIn)
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-sm px-3">
+                    Create Free Account <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            }
+        </div>
+
+        <div class="row g-3">
+            <div class="col-sm-6 col-lg-3">
+                <div class="rr-stat-card h-100">
+                    <div class="rr-stat-icon bg-primary bg-opacity-10 text-primary mb-3">
+                        <i class="bi bi-cpu"></i>
+                    </div>
+                    <h6 class="fw-bold">General Hardware &amp; Upgrades</h6>
+                    <p class="text-muted small mb-0">RAM, SSD, PSU, and GPU installations plus no-POST diagnostics.</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="rr-stat-card h-100">
+                    <div class="rr-stat-icon bg-info bg-opacity-10 text-info mb-3">
+                        <i class="bi bi-windows"></i>
+                    </div>
+                    <h6 class="fw-bold">OS Optimization &amp; Cleanup</h6>
+                    <p class="text-muted small mb-0">Clean OS installs, driver troubleshooting, and malware removal.</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="rr-stat-card h-100">
+                    <div class="rr-stat-icon bg-warning bg-opacity-10 text-warning mb-3">
+                        <i class="bi bi-thermometer-half"></i>
+                    </div>
+                    <h6 class="fw-bold">Deep Cleaning &amp; Repasting</h6>
+                    <p class="text-muted small mb-0">Dust removal, airflow checks, and fresh CPU/GPU thermal paste.</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="rr-stat-card h-100">
+                    <div class="rr-stat-icon bg-success bg-opacity-10 text-success mb-3">
+                        <i class="bi bi-pc-display"></i>
+                    </div>
+                    <h6 class="fw-bold">Custom PC Building</h6>
+                    <p class="text-muted small mb-0">Full assembly, cable management, and BIOS setup for new rigs.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Bottom CTA -->
+<section class="py-5">
+    <div class="container">
+        <div class="rr-page-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3 class="fw-bold mb-1">Are you an IT student who knows their way around PC hardware?</h3>
+                <p class="text-white-50 mb-0">Upload your Student ID, get verified by Admin, and start accepting local repair gigs on your schedule.</p>
+            </div>
+            @if (!isSignedIn)
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-light text-dark fw-semibold px-4 py-2">
+                    Join as Technician
+                </a>
+            }
+            else
+            {
+                <a asp-controller="@dashboardController" asp-action="Dashboard" class="btn btn-light text-dark fw-semibold px-4 py-2">
+                    Open Dashboard
+                </a>
+            }
+        </div>
+    </div>
+</section>

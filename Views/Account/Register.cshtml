@@ -49,6 +49,12 @@
                         </div>
 
                         <div class="mb-3">
+                            <label asp-for="PhoneNumber" class="form-label fw-semibold"></label>
+                            <input asp-for="PhoneNumber" class="form-control" placeholder="e.g., 0917-123-4567" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
                             <label asp-for="Role" class="form-label fw-semibold">I want to...</label>
                             <select asp-for="Role" class="form-select" id="roleSelect" onchange="toggleStudentIdField()">
                                 <option value="" disabled selected>Select an option</option>
@@ -56,10 +62,11 @@
                                 <option value="Technician">Offer Tech Services (Technician)</option>
                             </select>
                             <span asp-validation-for="Role" class="text-danger small"></span>
-                        </div>                   
+                        </div>
+
                         <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Sign Up</button>
                     </form>
-                    
+
                     <div class="text-center mt-4">
                         <p class="small">Already have an account? <a asp-action="Login" class="text-decoration-none">Log in here</a></p>
                     </div>
@@ -75,13 +82,13 @@
         function toggleStudentIdField() {
             var roleSelect = document.getElementById("roleSelect").value;
             var idContainer = document.getElementById("studentIdContainer");
-            
+            if (!idContainer) return;
+
             if (roleSelect === "Technician") {
                 idContainer.classList.remove("d-none");
             } else {
                 idContainer.classList.add("d-none");
             }
         }
-       
     </script>
-    }
+}

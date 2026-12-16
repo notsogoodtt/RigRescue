@@ -4,7 +4,10 @@
     ViewData["Title"] = $"Ticket #{Model.Id} Consultation";
     var currentUserId = ViewBag.CurrentUserId as string;
     var backController = ViewBag.BackController as string ?? "Client";
+    var isTechnician = ViewBag.IsTechnician == true;
     var isClosed = Model.Status == "Completed" || Model.Status == "Declined";
+    var clientPhone = ViewBag.ClientPhone as string;
+    var techPhone = ViewBag.TechnicianPhone as string;
 
     var badgeClass = Model.Status switch
     {
@@ -14,9 +17,16 @@
         "Declined" => "bg-danger",
         _ => "bg-warning text-dark"
     };
+
+    bool IsImageFile(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+        return ext == ".jpg" || ext == ".jpeg" || ext == ".png";
+    }
 }
 
-<div class="container mt-4" style="max-width: 850px;">
+<div class="container mt-4 mb-5" style="max-width: 850px;">
     @if (TempData["Error"] != null)
     {
         <div class="alert alert-danger py-2">@TempData["Error"]</div>
@@ -25,6 +35,7 @@
     {
         <div class="alert alert-success py-2">@TempData["Success"]</div>
     }
+
     <div class="d-flex justify-content-between align-items-center mb-3">
         <a asp-controller="@backController" asp-action="Dashboard" class="btn btn-outline-secondary btn-sm">
             &larr; Back to Dashboard
@@ -32,6 +43,7 @@
         <span class="badge @badgeClass fs-6">@Model.Status</span>
     </div>
 
+    <!-- Ticket Summary Card -->
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
@@ -42,29 +54,98 @@
                     </div>
                 </div>
                 <div class="text-end small">
-                    <div><strong>Client:</strong> @Model.ClientName</div>
-                    <div><strong>Technician:</strong> @(Model.TechnicianProfile?.Name ?? $"Tech #{Model.TechnicianProfileId}") (@Model.TechnicianProfile?.Specialty)</div>
+                    <div>
+                        <strong>Client:</strong> @Model.ClientName
+                        <span class="text-muted">· @(string.IsNullOrWhiteSpace(clientPhone) ? "No phone provided" : clientPhone)</span>
+                    </div>
+                    <div>
+                        <strong>Technician:</strong> @(Model.TechnicianProfile?.Name ?? $"Tech #{Model.TechnicianProfileId}") (@Model.TechnicianProfile?.Specialty)
+                        <span class="text-muted">· @(string.IsNullOrWhiteSpace(techPhone) ? "No phone provided" : techPhone)</span>
+                    </div>
                 </div>
             </div>
+
             <hr />
-            <div class="mb-0">
+
+            <div class="mb-3">
                 <span class="text-muted small d-block mb-1">Reported Hardware Issue / PC Specs</span>
                 <p class="mb-0 fw-medium">@Model.IssueDescription</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.AttachmentPath))
+            {
+                <div class="mb-3 p-3 bg-light rounded border">
+                    <span class="text-muted small d-block mb-2">Initial Ticket Attachment</span>
+                    @if (IsImageFile(Model.AttachmentPath))
+                    {
+                        <a href="~/uploads/tickets/@Model.AttachmentPath" target="_blank" class="d-inline-block">
+                            <img src="~/uploads/tickets/@Model.AttachmentPath"
+                                 alt="@(Model.AttachmentName ?? "Ticket Photo")"
+                                 class="rounded border"
+                                 style="max-height: 220px; max-width: 100%; object-fit: contain;" />
+                        </a>
+                        <div class="small text-muted mt-1">@(Model.AttachmentName ?? Model.AttachmentPath) (click to enlarge)</div>
+                    }
+                    else
+                    {
+                        <a href="~/uploads/tickets/@Model.AttachmentPath" target="_blank" class="btn btn-sm btn-outline-primary">
+                            View / Download @(Model.AttachmentName ?? "DxDiag.txt")
+                        </a>
+                    }
+                </div>
+            }
+
+            <!-- Agreed Service Fee (Off-Platform) -->
+            <div class="p-3 bg-light rounded border d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <span class="text-muted small d-block">Agreed Service Fee</span>
+                    @if (Model.EstimatedPrice.HasValue)
+                    {
+                        <span class="fs-5 fw-bold text-success">₱@Model.EstimatedPrice.Value.ToString("N2")</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted fw-medium">Not quoted yet — discuss in chat</span>
+                    }
+                </div>
+
+                @if (isTechnician && !isClosed)
+                {
+                    <form asp-controller="Ticket" asp-action="SetPriceQuote" method="post" class="d-flex align-items-center gap-2">
+                        <input type="hidden" name="serviceRequestId" value="@Model.Id" />
+                        <div class="input-group input-group-sm" style="width: 170px;">
+                            <span class="input-group-text">₱</span>
+                            <input type="number"
+                                   name="estimatedPrice"
+                                   value="@(Model.EstimatedPrice?.ToString("0.##") ?? "")"
+                                   step="0.01"
+                                   min="0"
+                                   max="100000"
+                                   class="form-control"
+                                   placeholder="e.g. 500"
+                                   required />
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">
+                            @(Model.EstimatedPrice.HasValue ? "Update Quote" : "Set Quote")
+                        </button>
+                    </form>
+                }
             </div>
         </div>
     </div>
 
+    <!-- Consultation Chat Card -->
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
             <h5 class="mb-0 fw-bold">Pre-Service Consultation &amp; Messages</h5>
             <span class="text-muted small">@Model.Messages.Count message(s)</span>
         </div>
 
-        <div class="card-body p-4 bg-light" style="max-height: 420px; overflow-y: auto;">
+        <div class="card-body p-4 bg-light" style="max-height: 440px; overflow-y: auto;">
             @if (!Model.Messages.Any())
             {
                 <div class="text-center text-muted py-4">
-                    No messages yet. Discuss PC specs, part compatibility, and meetup schedules here.
+                    No messages yet. Discuss PC specs, share photos or DxDiag logs, and agree on the service fee here.
                 </div>
             }
             else
@@ -78,7 +159,34 @@
                                 <strong class="small">@msg.SenderName (@msg.SenderRole)</strong>
                                 <span class="small @(isMine ? "text-white-50" : "text-muted")">@msg.SentAt.ToString("MMM dd, h:mm tt")</span>
                             </div>
-                            <div style="white-space: pre-wrap;">@msg.MessageText</div>
+
+                            @if (!string.IsNullOrWhiteSpace(msg.MessageText))
+                            {
+                                <div style="white-space: pre-wrap;">@msg.MessageText</div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(msg.AttachmentPath))
+                            {
+                                <div class="mt-2">
+                                    @if (IsImageFile(msg.AttachmentPath))
+                                    {
+                                        <a href="~/uploads/tickets/@msg.AttachmentPath" target="_blank" class="d-inline-block">
+                                            <img src="~/uploads/tickets/@msg.AttachmentPath"
+                                                 alt="@(msg.AttachmentName ?? "Attachment")"
+                                                 class="rounded border bg-white"
+                                                 style="max-height: 200px; max-width: 100%; object-fit: contain;" />
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="~/uploads/tickets/@msg.AttachmentPath"
+                                           target="_blank"
+                                           class="btn btn-sm @(isMine ? "btn-light text-primary" : "btn-outline-primary")">
+                                            Open @(msg.AttachmentName ?? "DxDiag.txt")
+                                        </a>
+                                    }
+                                </div>
+                            }
                         </div>
                     </div>
                 }
@@ -94,61 +202,69 @@
             }
             else
             {
-                <form asp-controller="Ticket" asp-action="SendMessage" method="post" class="d-flex gap-2">
+                <form asp-controller="Ticket" asp-action="SendMessage" method="post" enctype="multipart/form-data">
                     <input type="hidden" name="serviceRequestId" value="@Model.Id" />
-                    <input type="text" name="messageText" class="form-control" placeholder="Type PC specs, compatibility notes, or schedule updates..." required />
-                    <button type="submit" class="btn btn-primary px-4">Send</button>
+                    <div class="d-flex gap-2 mb-2">
+                        <input type="text" name="messageText" class="form-control" placeholder="Type PC specs, compatibility notes, or schedule updates..." />
+                        <button type="submit" class="btn btn-primary px-4">Send</button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small text-muted text-nowrap mb-0">Attach photo:</label>
+                        <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.txt" class="form-control form-control-sm" />
+                    </div>
                 </form>
             }
         </div>
-        @if (Model.Status == "Completed")
-        {
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold">Service Rating &amp; Review</h5>
-                </div>
-                <div class="card-body p-4">
-                    @if (Model.Review != null)
-                    {
-                        <div class="mb-2">
-                            <span class="text-warning fs-5">
-                                @for (int i = 1; i <= 5; i++)
-                                {
-                                    @(i <= Model.Review.Rating ? "★" : "☆")
-                                }
-                            </span>
-                            <strong class="ms-2">@Model.Review.Rating / 5</strong>
-                            <span class="text-muted small ms-2">by @Model.Review.ClientName on @Model.Review.CreatedAt.ToString("MMM dd, yyyy")</span>
-                        </div>
-                        <p class="mb-0">@Model.Review.Comment</p>
-                    }
-                    else if (ViewBag.IsClient == true)
-                    {
-                        <form asp-controller="Ticket" asp-action="SubmitReview" method="post">
-                            <input type="hidden" name="serviceRequestId" value="@Model.Id" />
-                            <div class="mb-3">
-                                <label class="form-label fw-medium">Rating</label>
-                                <select name="rating" class="form-select" required>
-                                    <option value="5">★★★★★ — 5 (Excellent)</option>
-                                    <option value="4">★★★★☆ — 4 (Good)</option>
-                                    <option value="3">★★★☆☆ — 3 (Average)</option>
-                                    <option value="2">★★☆☆☆ — 2 (Poor)</option>
-                                    <option value="1">★☆☆☆☆ — 1 (Very Poor)</option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-medium">Review Comment</label>
-                                <textarea name="comment" class="form-control" rows="3" placeholder="How was the consultation and PC repair?" required></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-success">Submit Review</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <p class="text-muted mb-0">Waiting for the client to leave a review.</p>
-                    }
-                </div>
-            </div>
-        }
     </div>
+
+    <!-- Post-Service Rating & Review Card -->
+    @if (Model.Status == "Completed")
+    {
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Service Rating &amp; Review</h5>
+            </div>
+            <div class="card-body p-4">
+                @if (Model.Review != null)
+                {
+                    <div class="mb-2">
+                        <span class="text-warning fs-5">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                @(i <= Model.Review.Rating ? "★" : "☆")
+                            }
+                        </span>
+                        <strong class="ms-2">@Model.Review.Rating / 5</strong>
+                        <span class="text-muted small ms-2">by @Model.Review.ClientName on @Model.Review.CreatedAt.ToString("MMM dd, yyyy")</span>
+                    </div>
+                    <p class="mb-0">@Model.Review.Comment</p>
+                }
+                else if (ViewBag.IsClient == true)
+                {
+                    <form asp-controller="Ticket" asp-action="SubmitReview" method="post">
+                        <input type="hidden" name="serviceRequestId" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label class="form-label fw-medium">Rating</label>
+                            <select name="rating" class="form-select" required>
+                                <option value="5">★★★★★ — 5 (Excellent)</option>
+                                <option value="4">★★★★☆ — 4 (Good)</option>
+                                <option value="3">★★★☆☆ — 3 (Average)</option>
+                                <option value="2">★★☆☆☆ — 2 (Poor)</option>
+                                <option value="1">★☆☆☆☆ — 1 (Very Poor)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-medium">Review Comment</label>
+                            <textarea name="comment" class="form-control" rows="3" placeholder="How was the consultation and PC repair?" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success">Submit Review</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Waiting for the client to leave a review.</p>
+                }
+            </div>
+        </div>
+    }
 </div>

@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RigRescue.Data;
+using RigRescue.Models;
 
 namespace RigRescue.Controllers
 {
@@ -10,11 +12,16 @@ namespace RigRescue.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IWebHostEnvironment _env;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public AdminController(AppDbContext context, IWebHostEnvironment env)
+        public AdminController(
+            AppDbContext context,
+            IWebHostEnvironment env,
+            UserManager<ApplicationUser> userManager)
         {
             _context = context;
             _env = env;
+            _userManager = userManager;
         }
 
         public async Task<IActionResult> Dashboard()
@@ -23,6 +30,27 @@ namespace RigRescue.Controllers
                                             .OrderBy(t => t.IsVerified)
                                             .ThenBy(t => t.Name)
                                             .ToListAsync();
+
+            var clients = await _userManager.GetUsersInRoleAsync("Client");
+
+            ViewBag.TotalClients = clients.Count;
+            ViewBag.ActiveGigs = await _context.ServiceRequests.CountAsync(r =>
+                r.Status == "Consult Request" ||
+                r.Status == "Pending" ||
+                r.Status == "Accepted" ||
+                r.Status == "In Progress");
+            ViewBag.CompletedRepairs = await _context.ServiceRequests.CountAsync(r =>
+                r.Status == "Completed");
+            ViewBag.TotalReviews = await _context.Reviews.CountAsync();
+
+            ViewBag.RecentTickets = await _context.ServiceRequests
+                .Include(r => r.TechnicianProfile)
+                .Include(r => r.Review)
+                .OrderByDescending(r => r.RequestDate)
+                .ThenByDescending(r => r.Id)
+                .Take(20)
+                .ToListAsync();
+
             return View(technicians);
         }
 

@@ -44,7 +44,7 @@ namespace RigRescue.Controllers
                     clientAddresses[req.ClientId] = clientUser?.Location ?? "Address not found";
                 }
             }
-            ViewBag.ClientAddresses = clientAddresses; 
+            ViewBag.ClientAddresses = clientAddresses;
 
             ViewBag.TechnicianName = myProfile.Name;
             ViewBag.IsVerified = myProfile.IsVerified;
@@ -74,7 +74,7 @@ namespace RigRescue.Controllers
                 ModelState.AddModelError("", "Only .jpg, .jpeg, and .png Student ID images are allowed.");
                 return View();
             }
-            var currentUser = await _userManager.GetUserAsync(User); 
+            var currentUser = await _userManager.GetUserAsync(User);
 
             string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads");
             Directory.CreateDirectory(uploadsFolder);
@@ -161,20 +161,25 @@ namespace RigRescue.Controllers
         [HttpGet]
         public async Task<IActionResult> EditProfile()
         {
-            var userId = _userManager.GetUserId(User);
-            var myProfile = await _context.TechnicianProfiles.FirstOrDefaultAsync(t => t.UserId == userId);
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
 
+            var myProfile = await _context.TechnicianProfiles.FirstOrDefaultAsync(t => t.UserId == currentUser.Id);
             if (myProfile == null)
             {
                 return RedirectToAction("SetupProfile");
             }
 
+            ViewBag.PhoneNumber = currentUser.PhoneNumber;
             return View(myProfile);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditProfile(string name, string location, string specialty)
+        public async Task<IActionResult> EditProfile(string name, string location, string specialty, string? phoneNumber)
         {
             var currentUser = await _userManager.GetUserAsync(User);
             if (currentUser == null)
@@ -188,11 +193,12 @@ namespace RigRescue.Controllers
                 return RedirectToAction("SetupProfile");
             }
 
-            myProfile.Name = name;
-            myProfile.Location = location;
+            myProfile.Name = name.Trim();
+            myProfile.Location = location.Trim();
             myProfile.Specialty = specialty;
 
-            currentUser.Location = location;
+            currentUser.Location = location.Trim();
+            currentUser.PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
             await _userManager.UpdateAsync(currentUser);
             await _context.SaveChangesAsync();
 

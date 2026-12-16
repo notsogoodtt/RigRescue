@@ -3,86 +3,144 @@
     ViewData["Title"] = "Technician Dashboard";
     bool isActive = ViewBag.IsActive ?? false;
     bool isUnverified = ViewBag.IsVerified == false;
+    var clientAddresses = ViewBag.ClientAddresses as Dictionary<string, string> ?? new Dictionary<string, string>();
 
     var allGigs = Model ?? Enumerable.Empty<RigRescue.Models.ServiceRequest>();
-    var activeGigs = allGigs.Where(r => r.Status != "Completed" && r.Status != "Declined").ToList();
-    var historyGigs = allGigs.Where(r => r.Status == "Completed" || r.Status == "Declined").ToList();
+    var activeGigs = allGigs.Where(r => r.Status != "Completed" && r.Status != "Declined").OrderByDescending(r => r.RequestDate).ToList();
+    var historyGigs = allGigs.Where(r => r.Status == "Completed" || r.Status == "Declined").OrderByDescending(r => r.RequestDate).ToList();
+
+    var pendingCount = activeGigs.Count(r => r.Status == "Pending" || r.Status == "Consult Request");
+    var ongoingCount = activeGigs.Count(r => r.Status == "Accepted" || r.Status == "In Progress");
+    var completedCount = historyGigs.Count(r => r.Status == "Completed");
 }
 
-<div class="container mt-4 mb-5">
-    <!-- Header & Availability Toggle -->
-    <div class="row mb-4 align-items-center">
-        <div class="col-md-8">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                    <h2 class="fw-bold mb-0">Welcome back, @ViewBag.TechnicianName!</h2>
-                    <p class="text-muted mb-0">Manage your availability and incoming service requests.</p>
+<div class="container py-4 mb-5">
+    <!-- Dark Navy Header Banner -->
+    <div class="rr-page-banner mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <div class="small text-info fw-semibold text-uppercase mb-1" style="letter-spacing: 0.06em;">Technician Workbench</div>
+                <h2 class="fw-bold mb-1">@ViewBag.TechnicianName</h2>
+                <div class="text-white-50 small">
+                    @if (isUnverified)
+                    {
+                        <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Pending Verification</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i>Verified Student Technician</span>
+                    }
                 </div>
-                <a asp-controller="Technician" asp-action="EditProfile" class="btn btn-outline-secondary btn-sm">
-                    Edit Profile
-                </a>
             </div>
 
-            @if (isUnverified)
-            {
-                <div class="alert alert-warning border-0 shadow-sm mb-4">
-                    <strong>Pending Admin Verification:</strong> Your Student ID is under review. You will be able to toggle your availability and appear in client searches once approved.
-                </div>
-            }
-        </div>
-        <div class="col-md-4 text-md-end">
-            <form asp-controller="Technician" asp-action="ToggleStatus" method="post" id="toggleForm" class="d-inline-block">
-                <div class="form-check form-switch fs-4">
-                    <input class="form-check-input" type="checkbox" name="isActive" value="true" id="availabilityToggle"
-                           @(isActive ? "checked" : "") @(isUnverified ? "disabled" : "") onchange="document.getElementById('toggleForm').submit();">
+            <div class="d-flex align-items-center flex-wrap gap-3">
+                <form asp-controller="Technician" asp-action="ToggleStatus" method="post" id="toggleForm" class="rr-status-pill mb-0">
+                    <div class="form-check form-switch d-flex align-items-center gap-2 mb-0">
+                        <input class="form-check-input mt-0" style="width: 2.6em; height: 1.35em; cursor: pointer;" type="checkbox" name="isActive" value="true" id="availabilityToggle"
+                               @(isActive ? "checked" : "") @(isUnverified ? "disabled" : "") onchange="document.getElementById('toggleForm').submit();">
+                        <label class="form-check-label small fw-semibold text-white mb-0" id="statusLabel" for="availabilityToggle" style="cursor: pointer;">
+                            @(isActive ? "Active · Visible in Search" : "Offline · Hidden")
+                        </label>
+                    </div>
+                </form>
 
-                    <label class="form-check-label fs-6 ms-2" id="statusLabel" for="availabilityToggle">
-                        @(isActive ? "Active (Visible)" : "Offline (Hidden)")
-                    </label>
-                </div>
-            </form>
+                <a asp-controller="Technician" asp-action="EditProfile" class="btn btn-outline-light btn-sm px-3">
+                    <i class="bi bi-pencil-square me-1"></i>Edit Profile
+                </a>
+            </div>
         </div>
     </div>
 
-    <!-- Incoming Client Requests (Active vs. History Tabs) -->
-    <div class="card shadow-sm border-0 mb-5">
-        <div class="card-header bg-white pt-3 pb-0 border-bottom-0">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="mb-0 fw-bold">Incoming Client Requests</h4>
+    @if (isUnverified)
+    {
+        <div class="alert alert-warning border-0 shadow-sm rounded-3 d-flex align-items-center gap-3 mb-4">
+            <i class="bi bi-shield-exclamation fs-4"></i>
+            <div>
+                <strong>Pending Admin Verification:</strong> Your Student ID is under review. You can toggle your availability and appear in client searches as soon as an Admin approves it.
             </div>
-            <ul class="nav nav-tabs card-header-tabs" id="techRequestTabs" role="tablist">
+        </div>
+    }
+
+    <!-- Quick Gig Summary Strip -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="rr-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">New Consults</div>
+                    <h3 class="fw-bold mb-0 mt-1">@pendingCount</h3>
+                </div>
+                <div class="rr-stat-icon bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-chat-left-dots"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="rr-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Accepted &amp; In Progress</div>
+                    <h3 class="fw-bold text-primary mb-0 mt-1">@ongoingCount</h3>
+                </div>
+                <div class="rr-stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-wrench-adjustable"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="rr-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Completed Repairs</div>
+                    <h3 class="fw-bold text-success mb-0 mt-1">@completedCount</h3>
+                </div>
+                <div class="rr-stat-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-check2-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incoming Client Requests -->
+    <div class="rr-card overflow-hidden">
+        <div class="px-4 pt-4 pb-0 bg-white">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-list-task text-primary me-2"></i>Incoming Client Requests</h5>
+                <span class="text-muted small">@allGigs.Count() total request(s)</span>
+            </div>
+            <ul class="nav rr-tabs" id="techRequestTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active fw-medium" id="tech-active-tab" data-bs-toggle="tab" data-bs-target="#tech-active" type="button" role="tab">
-                        Active Gigs <span class="badge bg-primary ms-1">@activeGigs.Count</span>
+                    <button class="nav-link active" id="tech-active-tab" data-bs-toggle="tab" data-bs-target="#tech-active" type="button" role="tab">
+                        Active Gigs <span class="badge rounded-pill bg-primary ms-1">@activeGigs.Count</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link fw-medium" id="tech-history-tab" data-bs-toggle="tab" data-bs-target="#tech-history" type="button" role="tab">
-                        History <span class="badge bg-secondary ms-1">@historyGigs.Count</span>
+                    <button class="nav-link" id="tech-history-tab" data-bs-toggle="tab" data-bs-target="#tech-history" type="button" role="tab">
+                        History <span class="badge rounded-pill bg-secondary ms-1">@historyGigs.Count</span>
                     </button>
                 </li>
             </ul>
         </div>
 
-        <div class="card-body p-0 tab-content">
+        <div class="tab-content bg-white">
             <!-- ACTIVE GIGS TAB -->
             <div class="tab-pane fade show active" id="tech-active" role="tabpanel">
                 @if (!activeGigs.Any())
                 {
-                    <div class="p-4 text-center text-muted">No active gigs right now.</div>
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                        No active gigs right now. Make sure your availability switch is turned on.
+                    </div>
                 }
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                        <table class="table rr-table table-hover align-middle mb-0">
+                            <thead>
                                 <tr>
-                                    <th class="py-3 px-4">Date</th>
-                                    <th class="py-3">Client Name</th>
-                                    <th class="py-3">Client Address</th>
-                                    <th class="py-3">Hardware Issue</th>
-                                    <th class="py-3">Status</th>
-                                    <th class="py-3 px-4 text-end">Action</th>
+                                    <th class="px-4">Date</th>
+                                    <th>Client</th>
+                                    <th>Hardware Issue</th>
+                                    <th>Quote</th>
+                                    <th>Status</th>
+                                    <th class="px-4 text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -94,17 +152,38 @@
                                         "In Progress" => "bg-primary",
                                         _ => "bg-warning text-dark"
                                     };
+                                    var address = clientAddresses.TryGetValue(req.ClientId, out var addr) ? addr : "Address not found";
 
                                     <tr>
-                                        <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
-                                        <td class="fw-medium">@req.ClientName</td>
-                                        <td class="text-secondary"><i class="bi bi-geo-alt"></i> @ViewBag.ClientAddresses[req.ClientId]</td>
-                                        <td>@req.IssueDescription</td>
-                                        <td><span class="badge @badgeClass">@req.Status</span></td>
-                                        <td class="px-4 text-end">
+                                        <td class="px-4 text-muted small text-nowrap">@req.RequestDate.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            <div class="fw-semibold">@req.ClientName</div>
+                                            <div class="text-muted small"><i class="bi bi-geo-alt me-1"></i>@address</div>
+                                        </td>
+                                        <td>
+                                            <span>@req.IssueDescription</span>
+                                            @if (!string.IsNullOrEmpty(req.AttachmentPath))
+                                            {
+                                                <span class="badge bg-light text-dark border ms-1"><i class="bi bi-paperclip"></i> File</span>
+                                            }
+                                        </td>
+                                        <td class="text-nowrap">
+                                            @if (req.EstimatedPrice.HasValue)
+                                            {
+                                                <span class="fw-bold text-success">₱@req.EstimatedPrice.Value.ToString("N2")</span>
+                                            }
+                                            else
+                                            {
+                                                <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="small fw-semibold text-decoration-none">
+                                                    + Set quote
+                                                </a>
+                                            }
+                                        </td>
+                                        <td><span class="badge rounded-pill @badgeClass px-3">@req.Status</span></td>
+                                        <td class="px-4 text-end text-nowrap">
                                             <div class="d-inline-flex gap-1 align-items-center">
-                                                <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-secondary">
-                                                    Chat
+                                                <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-chat-dots me-1"></i>Chat
                                                 </a>
 
                                                 @if (req.Status == "Pending" || req.Status == "Consult Request")
@@ -150,34 +229,50 @@
             <div class="tab-pane fade" id="tech-history" role="tabpanel">
                 @if (!historyGigs.Any())
                 {
-                    <div class="p-4 text-center text-muted">No completed or declined gigs yet.</div>
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-clock-history fs-3 d-block mb-2"></i>
+                        No completed or declined gigs yet.
+                    </div>
                 }
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                        <table class="table rr-table table-hover align-middle mb-0">
+                            <thead>
                                 <tr>
-                                    <th class="py-3 px-4">Date</th>
-                                    <th class="py-3">Client Name</th>
-                                    <th class="py-3">Client Address</th>
-                                    <th class="py-3">Hardware Issue</th>
-                                    <th class="py-3">Status</th>
-                                    <th class="py-3 px-4 text-end">Action</th>
+                                    <th class="px-4">Date</th>
+                                    <th>Client</th>
+                                    <th>Hardware Issue</th>
+                                    <th>Agreed Fee</th>
+                                    <th>Status</th>
+                                    <th class="px-4 text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var req in historyGigs)
                                 {
                                     var badgeClass = req.Status == "Completed" ? "bg-success" : "bg-danger";
+                                    var address = clientAddresses.TryGetValue(req.ClientId, out var addr) ? addr : "Address not found";
 
                                     <tr>
-                                        <td class="px-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
-                                        <td class="fw-medium">@req.ClientName</td>
-                                        <td class="text-secondary"><i class="bi bi-geo-alt"></i> @ViewBag.ClientAddresses[req.ClientId]</td>
+                                        <td class="px-4 text-muted small text-nowrap">@req.RequestDate.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            <div class="fw-semibold">@req.ClientName</div>
+                                            <div class="text-muted small"><i class="bi bi-geo-alt me-1"></i>@address</div>
+                                        </td>
                                         <td>@req.IssueDescription</td>
-                                        <td><span class="badge @badgeClass">@req.Status</span></td>
-                                        <td class="px-4 text-end">
+                                        <td class="text-nowrap">
+                                            @if (req.EstimatedPrice.HasValue)
+                                            {
+                                                <span class="fw-semibold">₱@req.EstimatedPrice.Value.ToString("N2")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">—</span>
+                                            }
+                                        </td>
+                                        <td><span class="badge rounded-pill @badgeClass px-3">@req.Status</span></td>
+                                        <td class="px-4 text-end text-nowrap">
                                             <a asp-controller="Ticket" asp-action="Details" asp-route-id="@req.Id" class="btn btn-sm btn-outline-secondary">
                                                 Details
                                             </a>
